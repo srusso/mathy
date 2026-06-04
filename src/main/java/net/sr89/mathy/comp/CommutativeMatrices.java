@@ -13,18 +13,14 @@ public class CommutativeMatrices {
         final var forPercCalculations = matrixCount * 2000;
         final var combinations = matrixCount * matrixCount;
 
-        final var ab = new MutableSquareMatrix(matrixSize);
-        final var ba = new MutableSquareMatrix(matrixSize);
+        final var commutativity = new CommutativityCheck(matrixSize);
 
         final var commutativePairs = new AtomicLong();
         final var nonCommutativePairs = new AtomicLong();
 
         new MutableSquareMatrix(matrixSize).generateAll(minValue, maxValue, a -> {
             new MutableSquareMatrix(matrixSize).generateAll(minValue, maxValue, b -> {
-                a.mult(b, ab);
-                b.mult(a, ba);
-
-                if(ab.equals(ba)) {
+                if(commutativity.check(a, b)) {
                     commutativePairs.incrementAndGet();
                 } else {
                     nonCommutativePairs.incrementAndGet();
@@ -41,5 +37,21 @@ public class CommutativeMatrices {
 
     private static String cutToTwoDecimalDigits(double v) {
         return String.format("%.2f", v);
+    }
+
+    private static class CommutativityCheck {
+        private final MutableSquareMatrix ab;
+        private final MutableSquareMatrix ba;
+
+        public CommutativityCheck(int matrixSize) {
+            this.ab = new MutableSquareMatrix(matrixSize);
+            this.ba = new MutableSquareMatrix(matrixSize);
+        }
+
+        public boolean check(MutableSquareMatrix a, MutableSquareMatrix b) {
+            a.mult(b, ab);
+            b.mult(a, ba);
+            return ab.equals(ba);
+        }
     }
 }
