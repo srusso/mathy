@@ -149,7 +149,7 @@ public class ZetaFunction {
         return q % 2 == 0 ? sin : sin.negate();
     }
 
-    private static Complex logGamma(Complex z) {
+    static Complex logGamma(Complex z) {
         final var x = z.subtract(1);
         var series = Complex.ofCartesian(LANCZOS[0], 0);
 
