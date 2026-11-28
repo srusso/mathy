@@ -10,39 +10,68 @@ class ZetaFunctionTest {
     private final ZetaFunction zeta = new ZetaFunction();
 
     @Test
-    void sumsTheFirstTenTerms() {
-        // 1 + 1/4 + 1/9 + ... + 1/100
-        assertComplexEquals(1.5497677311665408, 0, zeta.calculate(Complex.ofCartesian(2, 0)), 1e-12);
+    void regionWhereTheOriginalSeriesConverges() {
+        assertZeta(2, 0, Math.PI * Math.PI / 6, 0);
+        assertZeta(4, 0, Math.pow(Math.PI, 4) / 90, 0);
     }
 
     @Test
-    void approximatesZetaOnTheRealLine() {
-        assertComplexEquals(Math.pow(Math.PI, 4) / 90, 0, zeta.calculate(Complex.ofCartesian(4, 0)), 1e-3);
+    void analyticContinuationOnTheRealLine() {
+        assertZeta(0.5, 0, -1.4603545088095868, 0);
+        assertZeta(0, 0, -0.5, 0);
+        assertZeta(-1, 0, -1.0 / 12, 0);
+        assertZeta(-3, 0, 1.0 / 120, 0);
+        assertZeta(-11, 0, 691.0 / 32760, 0);
     }
 
     @Test
-    void complexInput() {
-        double real = 0;
-        double imaginary = 0;
-
-        // n^-(2+3i) = n^-2 * (cos(3 ln n) - i sin(3 ln n))
-        for (int n = 1; n <= 10; n++) {
-            real += Math.cos(3 * Math.log(n)) / (n * n);
-            imaginary -= Math.sin(3 * Math.log(n)) / (n * n);
+    void trivialZeros() {
+        for (int s = -2; s >= -1000; s -= 2) {
+            assertZeta(s, 0, 0, 0);
         }
-
-        assertComplexEquals(real, imaginary, zeta.calculate(Complex.ofCartesian(2, 3)), 1e-12);
     }
 
     @Test
-    void rejectsInputsForWhichTheSeriesDoesNotConverge() {
-        assertThrows(IllegalArgumentException.class, () -> zeta.calculate(Complex.ofCartesian(1, 0)));
-        assertThrows(IllegalArgumentException.class, () -> zeta.calculate(Complex.ofCartesian(0.5, 14.134725)));
-        assertThrows(IllegalArgumentException.class, () -> zeta.calculate(Complex.ofCartesian(Double.NaN, 0)));
+    void nonTrivialZeros() {
+        assertZeta(0.5, 14.134725141734693, 0, 0);
+        assertZeta(0.5, 21.022039638771555, 0, 0);
+        assertZeta(0.5, -14.134725141734693, 0, 0);
     }
 
-    private static void assertComplexEquals(double real, double imaginary, Complex actual, double delta) {
-        assertEquals(real, actual.real(), delta);
-        assertEquals(imaginary, actual.imag(), delta);
+    @Test
+    void functionalEquationAgreesWithHasseAtTheBoundary() {
+        final var hasse = zeta.calculate(Complex.ofCartesian(-1, 5));
+        assertZeta(Math.nextDown(-1.0), 5, hasse.real(), hasse.imag());
+    }
+
+    @Test
+    void removableSingularities() {
+        // 1 - 2^(1-s) is 0 here, but zeta is well-behaved
+        final double imaginary = 2 * Math.PI / Math.log(2);
+        final var left = zeta.calculate(Complex.ofCartesian(1 - 0.2, imaginary));
+        final var center = zeta.calculate(Complex.ofCartesian(1, imaginary));
+        final var right = zeta.calculate(Complex.ofCartesian(1 + 0.2, imaginary));
+
+        assertEquals((left.real() + right.real()) / 2, center.real(), 0.02);
+        assertEquals((left.imag() + right.imag()) / 2, center.imag(), 0.02);
+    }
+
+    @Test
+    void unsupportedInputs() {
+        assertThrows(IllegalArgumentException.class, () -> calculate(1, 0));
+        assertThrows(IllegalArgumentException.class, () -> calculate(1, -0.0));
+        assertThrows(IllegalArgumentException.class, () -> calculate(Double.NaN, 0));
+        assertThrows(IllegalArgumentException.class, () -> calculate(0.5, 401));
+        assertThrows(ArithmeticException.class, () -> calculate(-501, 0));
+    }
+
+    private Complex calculate(double real, double imaginary) {
+        return zeta.calculate(Complex.ofCartesian(real, imaginary));
+    }
+
+    private void assertZeta(double real, double imaginary, double expectedReal, double expectedImaginary) {
+        final var actual = calculate(real, imaginary);
+        assertEquals(expectedReal, actual.real(), 1e-11);
+        assertEquals(expectedImaginary, actual.imag(), 1e-11);
     }
 }
